@@ -1,5 +1,6 @@
 """Run from backend root with .venv/bin/python scripts/worker_smoke.py."""
 import os
+import secrets
 import subprocess
 import sys
 import time
@@ -10,6 +11,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from cryptography.fernet import Fernet
+
+
+def synthetic_password():
+    # Use a different alphabet from the email UUID to avoid similarity failures.
+    return "".join(secrets.choice("ghijklmnopqrstuvwxyz") for _ in range(28)) + "!A2"
 
 
 def wait_for(predicate, label):
@@ -83,7 +89,7 @@ CELERY_BEAT_SCHEDULE["recover-email-outbox"]["schedule"] = 2.0
     with transaction.atomic():
         response = client.post("/api/v1/auth/register/", {
             "email": email, "first_name": "Test", "last_name": "Worker",
-            "password": uuid.uuid4().hex + "!Ab",
+            "password": synthetic_password(),
         }, format="json", HTTP_X_CSRFTOKEN=csrf)
         assert response.status_code == 201, response.status_code
         user = get_user_model().objects.get(email=email)
@@ -116,7 +122,7 @@ CELERY_BEAT_SCHEDULE["recover-email-outbox"]["schedule"] = 2.0
         token = read_email_payload(job)["token"]
         assert not broker.llen("gather.email")
     delivered(job)
-    assert reset_password(user.pk, token, uuid.uuid4().hex + "!Ab")
+    assert reset_password(user.pk, token, synthetic_password())
     delivered(EmailOutbox.objects.get(user=user, kind=EmailOutbox.Kind.PASSWORD_CHANGED))
     assert len(list((root / "mail").glob("*.log"))) == 3
     print("PASS: broker outage, Beat recovery, stale cancellation and three deliveries")

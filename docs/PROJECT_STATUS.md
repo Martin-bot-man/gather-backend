@@ -25,3 +25,7 @@ Next configure and validate a trusted production frontend origin and transaction
 Baseline 90/90. Final 93/93 passed on gather_test_db including production origin and disabled transport tests. Django checks and migration drift passed. Private Redis and Celery smoke passed during simulated broker outage with three file deliveries and stale cancellation.
 
 Changed config/mail.py, config/settings/{development,production}.py and apps/accounts/test_mail_settings.py. Production requires a trusted HTTPS GATHER_FRONTEND_URL. Sending is deliberately disabled until approved, so do not deploy the queue against this transport. Development trusts the two local Next origins on port 3000 for CSRF. Next validate the same-origin account UI and email fragment flows.
+
+## V3 browser verification
+
+Backend b38d5e5, frontend 17cca89 and add7c7a. Two consecutive browser runs passed against the isolated Django server, including CSRF-protected writes, account links, cooldown and expired sessions. The worker smoke passed again after changing scripts/worker_smoke.py to avoid similarity between generated passwords and UUID emails. Password validators are unchanged. Real mail remains disabled. Next build private trips and enforce owner membership and cross-account denial before invitations.
