@@ -29,3 +29,11 @@ Changed config/mail.py, config/settings/{development,production}.py and apps/acc
 ## V3 browser verification
 
 Backend b38d5e5, frontend 17cca89 and add7c7a. Two consecutive browser runs passed against the isolated Django server, including CSRF-protected writes, account links, cooldown and expired sessions. The worker smoke passed again after changing scripts/worker_smoke.py to avoid similarity between generated passwords and UUID emails. Password validators are unchanged. Real mail remains disabled. Next build private trips and enforce owner membership and cross-account denial before invitations.
+
+## Gather Anywhere comparison and voting
+
+Baseline 93 accounts tests and the separate Redis worker smoke passed. Added apps/anywhere/{engine,models,views,urls,tests}.py, migration 0001_initial and app/URL registration in config/settings/base.py and config/urls.py. The migration adds Shortlist and Ballot and was applied locally to gather_db. Test data remained in gather_test_db.
+
+Django checks and migration drift passed. 104/104 accounts and Anywhere tests passed. Browser checks verified separate guest and organizer sessions, anonymous voting, refresh, closure and the existing account lifecycle. One expected cost difference in a new test was corrected after independent arithmetic.
+
+No live travel data. Budgets are transient. Expired records require a retention policy. Next implement an explicitly confirmed conversion to a private trip with membership authorization and duplicate conversion protection.
