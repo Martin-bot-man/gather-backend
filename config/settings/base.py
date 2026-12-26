@@ -131,3 +131,84 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Session security
+
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+
+CSRF_COOKIE_SAMESITE = "Lax"
+
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+
+SESSION_COOKIE_AGE = 86400 * 7
+
+# Password recovery configuration
+
+PASSWORD_RESET_TIMEOUT = 60 * 30
+# Redis cache configuration
+
+REDIS_CACHE_URL = env("REDIS_CACHE_URL")
+
+CACHES = {
+    "default": {
+        "BACKEND": (
+            "django.core.cache.backends.redis.RedisCache"
+        ),
+        "LOCATION": REDIS_CACHE_URL,
+        "TIMEOUT": 300,
+        "KEY_PREFIX": "gather",
+        "OPTIONS": {
+            "socket_connect_timeout": 2,
+            "socket_timeout": 2,
+        },
+    }
+}
+# Celery configuration
+
+CELERY_BROKER_URL = env("CELERY_BROKER_URL")
+
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+CELERY_RESULT_SERIALIZER = "json"
+
+CELERY_TIMEZONE = "UTC"
+CELERY_ENABLE_UTC = True
+
+CELERY_TASK_IGNORE_RESULT = True
+
+CELERY_TASK_DEFAULT_QUEUE = "gather.default"
+
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+
+CELERY_TASK_ALWAYS_EAGER = False
+
+# Email outbox encryption
+EMAIL_OUTBOX_KEYS = env.list("EMAIL_OUTBOX_KEYS")
+
+EMAIL_TIMEOUT = 15
+
+# Celery task routing
+
+CELERY_TASK_ROUTES = {
+    "gather.email.deliver": {
+        "queue": "gather.email",
+    },
+    "gather.email.recover": {
+        "queue": "gather.default",
+    },
+}
+
+# Automatic email recovery scheduler
+
+CELERY_BEAT_SCHEDULE = {
+    "recover-email-outbox": {
+        "task": "gather.email.recover",
+        "schedule": 30.0,
+        "options": {
+            "expires": 25,
+        },
+    },
+}
