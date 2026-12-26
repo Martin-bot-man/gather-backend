@@ -1,3 +1,4 @@
+from config.mail import frontend_origin
 from .base import *
 
 
@@ -16,3 +17,7 @@ SECURE_HSTS_SECONDS = 3600
 X_FRAME_OPTIONS = "DENY"
 
 DATABASES["default"]["OPTIONS"]["sslmode"] = "verify-full"
+
+GATHER_FRONTEND_URL = frontend_origin(env("GATHER_FRONTEND_URL", default=""))
+CSRF_TRUSTED_ORIGINS = [GATHER_FRONTEND_URL]
+EMAIL_BACKEND = "config.mail.DisabledEmailBackend"

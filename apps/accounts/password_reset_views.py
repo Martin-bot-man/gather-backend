@@ -1,7 +1,4 @@
 
-from functools import partial
-
-from django.contrib.auth import get_user_model
 from django.core.exceptions import (
     ValidationError as DjangoValidationError,
 )
@@ -22,15 +19,11 @@ from rest_framework.views import APIView
 from .password_reset import reset_password
 from .password_reset_emails import (
     request_password_reset_email,
-    send_password_changed_email,
 )
 from .serializers import (
     ForgotPasswordSerializer,
     ResetPasswordSerializer,
 )
-
-
-User = get_user_model()
 
 
 class ForgotPasswordThrottle(AnonRateThrottle):
@@ -124,20 +117,6 @@ class ResetPasswordView(PublicPasswordRecoveryView):
                             status.HTTP_400_BAD_REQUEST
                         ),
                     )
-
-                recipient = (
-                    User.objects.values_list(
-                        "email",
-                        flat=True,
-                    ).get(pk=data["uid"])
-                )
-
-                transaction.on_commit(
-                    partial(
-                        send_password_changed_email,
-                        recipient,
-                    )
-                )
 
         except DjangoValidationError as exc:
             return Response(

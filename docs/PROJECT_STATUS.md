@@ -1,0 +1,27 @@
+# Phase 7.5.2
+
+Registration and resend now queue encrypted verification mail atomically. Reset requests queue encrypted links. Password changes queue token-free notices with a 24-hour delivery window. All publish only job IDs after commit. API response formats are unchanged.
+
+Changed under apps/accounts/ in the verification step were views.py, emails.py and test_auth_outbox.py. Recovery added changes to password_reset.py, password_reset_emails.py, password_reset_views.py and another rollback test in test_auth_outbox.py. Added AGENTS.md and docs/{PRODUCT_STRATEGY,DESIGN_SYSTEM,ARCHITECTURE,PROJECT_STATUS,API_INTEGRATIONS,SECURITY,ROADMAP}.md.
+
+On gather_test_db the baseline passed 84/84, the focused verification run passed 25/25 and the final accounts suite passed 89/89 in 64.219 seconds. Django checks passed and no migrations were needed.
+
+No failing tests. The cache cooldown can delay a reset retry for 60 seconds after rollback. Tests used eager Celery and memory mail. Existing worker recovery was inspected but live infrastructure was not retested.
+
+Next run an isolated non-eager worker and Beat smoke test with synthetic accounts and a private mail sink. Check commit timing, broker outage recovery and stale job cancellation before connecting a transactional provider.
+
+## Phase 7.5.3 — local delivery and isolation
+
+Reverified 89/89 before changes. Celery preferred environment broker settings over testing.py. The initial Beat check timed out and could have published synthetic job IDs or recovery messages on the configured broker. config/settings/testing.py now removes broker URL overrides. apps/accounts/test_auth_outbox.py verifies eager execution and memory read/write brokers.
+
+Run .venv/bin/python scripts/worker_smoke.py from the backend root with an idle gather_test_db and empty outbox. Do not run concurrently with Django tests. The script starts private socket-only Redis, a solo worker and accelerated Beat. It uses a temporary key, a temporary mail sink and a synthetic account, then cleans up its own records and processes.
+
+Final smoke passed with unavailable broker at registration, Beat recovery, stale verification cancellation, verification delivery, reset and change notice. Django checks passed, no model changes detected and 90/90 tests passed in 62.306 seconds. This does not validate external mail, concurrent production loads or exactly-once delivery.
+
+Next configure and validate a trusted production frontend origin and transactional mail settings against a private sink. See together-app/docs/ROADMAP.md for the cross-repository backlog.
+
+## V3 authentication checkpoint
+
+Baseline 90/90. Final 93/93 passed on gather_test_db including production origin and disabled transport tests. Django checks and migration drift passed. Private Redis and Celery smoke passed during simulated broker outage with three file deliveries and stale cancellation.
+
+Changed config/mail.py, config/settings/{development,production}.py and apps/accounts/test_mail_settings.py. Production requires a trusted HTTPS GATHER_FRONTEND_URL. Sending is deliberately disabled until approved, so do not deploy the queue against this transport. Development trusts the two local Next origins on port 3000 for CSRF. Next validate the same-origin account UI and email fragment flows.

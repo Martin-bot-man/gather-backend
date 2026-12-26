@@ -1,81 +1,18 @@
-
-import logging
-
-from functools import partial
-from urllib.parse import urlencode
+from datetime import timedelta
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured
-from django.core.mail import send_mail
 from django.db import transaction
+from django.utils import timezone
 from django.utils.crypto import salted_hmac
 
+from .emails import queue_email
+from .models import EmailOutbox
 from .password_reset import issue_password_reset
 
-
-logger = logging.getLogger(__name__)
-
 PASSWORD_RESET_COOLDOWN = 60
-
-
-def deliver_email(subject, message, recipient):
-    try:
-        sent = send_mail(
-            subject=subject,
-            message=message,
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[recipient],
-            fail_silently=False,
-        )
-
-        if sent != 1:
-            logger.warning(
-                "Account recovery email was not delivered."
-            )
-
-    except OSError:
-        logger.error(
-            "Account recovery email delivery failed."
-        )
-
-
-def send_password_reset_email(
-    recipient,
-    uid,
-    token,
-    frontend_url,
-):
-    fragment = urlencode({
-        "uid": uid,
-        "token": token,
-    })
-
-    reset_url = (
-        f"{frontend_url.rstrip('/')}"
-        f"/reset-password#{fragment}"
-    )
-
-    subject = "Reset your Gather password"
-
-    message = (
-        "Hello,\n\n"
-        "We received a request to reset your "
-        "Gather account password.\n\n"
-        "Open the following link to choose "
-        "a new password:\n\n"
-        f"{reset_url}\n\n"
-        "This link expires in 30 minutes.\n\n"
-        "If you did not request a password reset, "
-        "you can safely ignore this email.\n\n"
-        "The Gather Team"
-    )
-
-    deliver_email(
-        subject,
-        message,
-        recipient,
-    )
 
 
 @transaction.atomic
@@ -117,36 +54,14 @@ def request_password_reset_email(email):
     if result is None:
         return False
 
-    transaction.on_commit(
-        partial(
-            send_password_reset_email,
-            result["email"],
-            result["uid"],
-            result["token"],
-            frontend_url,
-        )
-    )
+    user = get_user_model().objects.select_for_update().get(pk=result["uid"])
+    if user.email != result["email"] or not user.is_active:
+        return False
 
+    queue_email(
+        user=user,
+        kind=EmailOutbox.Kind.PASSWORD_RESET,
+        token=result["token"],
+        expires_at=timezone.now() + timedelta(seconds=settings.PASSWORD_RESET_TIMEOUT),
+    )
     return True
-
-
-def send_password_changed_email(recipient):
-    subject = "Your Gather password has changed"
-
-    message = (
-        "Hello,\n\n"
-        "Your Gather account password has "
-        "been successfully changed.\n\n"
-        "Previous authenticated sessions "
-        "are no longer valid.\n\n"
-        "If you did not make this change, "
-        "request another password reset immediately "
-        "and secure your email account.\n\n"
-        "The Gather Team"
-    )
-
-    deliver_email(
-        subject,
-        message,
-        recipient,
-    )

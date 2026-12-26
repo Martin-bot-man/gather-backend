@@ -1,3 +1,4 @@
+import os
 from copy import deepcopy
 from cryptography.fernet import Fernet
 
@@ -25,6 +26,10 @@ CACHES = {
         "LOCATION": "gather-auth-tests",
     }
 }
+
+# Celery prefers these environment variables over Django settings.
+for name in ("CELERY_BROKER_URL", "CELERY_BROKER_READ_URL", "CELERY_BROKER_WRITE_URL"):
+    os.environ.pop(name, None)
 
 CELERY_BROKER_URL = "memory://"
 CELERY_TASK_ALWAYS_EAGER = True

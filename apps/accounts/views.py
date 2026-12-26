@@ -12,6 +12,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
+from .emails import request_verification_email
 from .serializers import (
     LoginSerializer,
     RegisterSerializer,
@@ -58,6 +59,7 @@ class RegisterView(PublicAuthView):
         try:
             with transaction.atomic():
                 user = serializer.save()
+                request_verification_email(user.pk)
 
         except IntegrityError:
             return Response(

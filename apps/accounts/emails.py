@@ -1,87 +1,50 @@
-
 import logging
-
 from functools import partial
 
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
-from django.core.mail import send_mail
 from django.db import transaction
+from kombu.exceptions import OperationalError
 
+from .models import EmailOutbox, EmailVerificationToken
+from .outbox import create_email_job
 from .services import issue_verification_token
-
+from .tasks import deliver_outbox_email
 
 logger = logging.getLogger(__name__)
 
 
-def send_verification_email(email, token, frontend_url):
-    verification_url = (
-        f"{frontend_url.rstrip('/')}"
-        f"/verify-email#token={token}"
-    )
-
-    subject = "Verify your Gather email address"
-
-    message = (
-        "Welcome to Gather!\n\n"
-        "Good plans start together.\n\n"
-        "Sign in to your Gather account and open "
-        "the following link to verify your email:\n\n"
-        f"{verification_url}\n\n"
-        "This link expires in 24 hours and can "
-        "only be used once.\n\n"
-        "If you did not create a Gather account, "
-        "you can safely ignore this email.\n\n"
-        "The Gather Team"
-    )
-
+def publish_email(job_id):
     try:
-        sent = send_mail(
-            subject=subject,
-            message=message,
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[email],
-            fail_silently=False,
+        deliver_outbox_email.apply_async(
+            args=[job_id], queue="gather.email", retry=False,
         )
+    except OperationalError:
+        logger.warning("Email broker unavailable. Recovery will retry.")
 
-        if sent != 1:
-            logger.warning(
-                "Verification email was not delivered."
-            )
 
-    except OSError:
-        logger.error(
-            "Verification email delivery failed."
-        )
+def queue_email(**kwargs):
+    job = create_email_job(**kwargs)
+    transaction.on_commit(partial(publish_email, str(job.pk)))
 
 
 @transaction.atomic
 def request_verification_email(user_id):
-    frontend_url = getattr(
-        settings,
-        "GATHER_FRONTEND_URL",
-        "",
-    )
-
-    if not frontend_url:
-        raise ImproperlyConfigured(
-            "GATHER_FRONTEND_URL must be configured."
-        )
+    if not getattr(settings, "GATHER_FRONTEND_URL", ""):
+        raise ImproperlyConfigured("GATHER_FRONTEND_URL must be configured.")
 
     result = issue_verification_token(user_id)
-
     if result is None:
         return False
 
-    email, token = result
-
-    transaction.on_commit(
-        partial(
-            send_verification_email,
-            email,
-            token,
-            frontend_url,
-        )
+    # Issuance holds the user lock until this outer transaction commits.
+    verification = EmailVerificationToken.objects.select_related("user").get(
+        user_id=user_id
     )
-
+    queue_email(
+        user=verification.user,
+        kind=EmailOutbox.Kind.VERIFICATION,
+        token=result[1],
+        expires_at=verification.expires_at,
+    )
     return True

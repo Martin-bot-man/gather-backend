@@ -1,4 +1,5 @@
 
+from datetime import timedelta
 from uuid import UUID
 
 from django.contrib.auth import get_user_model
@@ -11,7 +12,10 @@ from django.contrib.auth.tokens import (
 from django.core.exceptions import ValidationError
 from django.db import transaction
 
-from .models import EmailVerificationToken
+from django.utils import timezone
+
+from .emails import queue_email
+from .models import EmailOutbox, EmailVerificationToken
 
 
 User = get_user_model()
@@ -126,4 +130,9 @@ def reset_password(user_id, token, new_password):
         consumed_at__isnull=True,
     ).delete()
 
+    queue_email(
+        user=user,
+        kind=EmailOutbox.Kind.PASSWORD_CHANGED,
+        expires_at=timezone.now() + timedelta(days=1),
+    )
     return True
