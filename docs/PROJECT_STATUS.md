@@ -37,3 +37,9 @@ Baseline 93 accounts tests and the separate Redis worker smoke passed. Added app
 Django checks and migration drift passed. 104/104 accounts and Anywhere tests passed. Browser checks verified separate guest and organizer sessions, anonymous voting, refresh, closure and the existing account lifecycle. One expected cost difference in a new test was corrected after independent arithmetic.
 
 No live travel data. Budgets are transient. Expired records require a retention policy. Next implement an explicitly confirmed conversion to a private trip with membership authorization and duplicate conversion protection.
+
+## Owner-only trips and confirmed conversion
+
+Added apps/trips models, views, URL configuration, tests and 0001_initial plus registration in config/settings/base.py and config/urls.py. The migration only creates the trips table and was applied locally. The owner's authenticated session scopes creation, listing, reading and editing. Active polls require a single confirmed leader. A transaction closes voting and creates one trip per poll. Ballot guests receive no membership.
+
+111/111 tests passed on gather_test_db, including date constraints, CSRF, cross-account denial, rollback, ties, stale results, expiry and idempotency. System and migration checks passed. The browser test verified owner conversion, private notes surviving reload and a separate guest being denied. Next design explicit membership invitations and RSVP. Group mode currently records intent only.

@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     # Gather apps
     "apps.accounts.apps.AccountsConfig",
     "apps.anywhere",
+    "apps.trips",
 ]
 
 MIDDLEWARE = [
