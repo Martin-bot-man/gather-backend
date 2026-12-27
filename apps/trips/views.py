@@ -11,13 +11,18 @@ from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 
 from apps.anywhere.models import Shortlist
-from .models import Trip
+from .models import CityPost, Trip
 
 
 class TripData(serializers.ModelSerializer):
+    published = serializers.SerializerMethodField()
+
+    def get_published(self, obj):
+        return hasattr(obj, "listing")
+
     class Meta:
         model = Trip
-        fields = ("id", "destination", "mode", "start", "end", "notes")
+        fields = ("id", "destination", "mode", "start", "end", "notes", "published")
         read_only_fields = ("id",)
 
     def validate(self, attrs):
@@ -40,7 +45,7 @@ class PrivateTrips(generics.GenericAPIView):
     serializer_class = TripData
 
     def get_queryset(self):
-        return Trip.objects.filter(owner=self.request.user)
+        return Trip.objects.filter(owner=self.request.user).select_related("listing")
 
 
 class Collection(PrivateTrips, mixins.ListModelMixin, mixins.CreateModelMixin):
@@ -58,7 +63,12 @@ class Detail(PrivateTrips, mixins.RetrieveModelMixin, mixins.UpdateModelMixin):
     def get(self, request, pk):
         return self.retrieve(request)
 
+    @transaction.atomic
     def patch(self, request, pk):
+        trip = get_object_or_404(Trip.objects.select_for_update(), owner=request.user, pk=pk)
+        if any(key in request.data and str(request.data[key]).strip() != str(getattr(trip, key))
+               for key in ("start", "end", "destination", "mode")):
+            CityPost.objects.filter(trip=trip).delete()
         return self.partial_update(request)
 
     http_method_names = ["get", "patch", "head", "options"]

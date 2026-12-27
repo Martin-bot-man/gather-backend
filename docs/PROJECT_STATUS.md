@@ -47,3 +47,11 @@ Added apps/trips models, views, URL configuration, tests and 0001_initial plus r
 ## Private profile thumbnails
 
 Frontend 1474487 uses the owner profile PATCH endpoint for photo updates and removal. Updated apps/accounts models.py, serializers.py, avatar.py, test_avatar.py, requirements.txt and additive migration 0004_user_avatar. Applied the blank avatar column locally. Pillow validates a bounded JPEG and re-encodes a 384px thumbnail. An initial test caught retained JPEG comments. Clearing metadata before encoding fixed it. Final system checks, migration drift and 113/113 tests passed. Browser tests exercised save, reload and removal. No public media endpoint. Thumbnails increase authenticated response sizes. Consider separate private storage as usage grows.
+
+## Local planner and community discovery
+
+Added apps/trips/discovery.py, fares.py, test_discovery.py and the additive 0002_city_posts migration. Updated models, serializers in views.py, URLs and the sample development environment. Applied the migration locally. The local planner forwards up to two previous exchanges and the selected destination to a loopback inference service with a private runtime key. It has no tools or access to the account record. No persistent conversation history. Run with the sibling together-app checkout as described in its docs/LOCAL_TESTING.md.
+
+Private trips never create a listing by default. Only the owner can post or withdraw. Other signed-in members who look up that destination can see a theme and month for upcoming groups or a theme and rating for past trips. Changes to destination, mode or dates remove the listing. Self-reported reviews do not verify attendance. The latest 12 matches per category are shown. Badges derive from the owner's polls, conversions and published reviews.
+
+119 backend tests passed on gather_test_db. No migration drift. The UI exercised real opt-in sharing, reviews and awards. The optional Travelpayouts integration accepts only airport codes and sends the provider credential as a header. Price results are indicative. The upstream responses were simulated in tests because no approved token is configured. Next verify authorized provider access, moderation and consent before any broader rollout.
