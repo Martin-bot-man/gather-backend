@@ -55,3 +55,9 @@ Added apps/trips/discovery.py, fares.py, test_discovery.py and the additive 0002
 Private trips never create a listing by default. Only the owner can post or withdraw. Other signed-in members who look up that destination can see a theme and month for upcoming groups or a theme and rating for past trips. Changes to destination, mode or dates remove the listing. Self-reported reviews do not verify attendance. The latest 12 matches per category are shown. Badges derive from the owner's polls, conversions and published reviews.
 
 119 backend tests passed on gather_test_db. No migration drift. The UI exercised real opt-in sharing, reviews and awards. The optional Travelpayouts integration accepts only airport codes and sends the provider credential as a header. Price results are indicative. The upstream responses were simulated in tests because no approved token is configured. Next verify authorized provider access, moderation and consent before any broader rollout.
+
+## Trip Match
+
+Added apps/anywhere/swipes.py, test_swipes.py, models.SwipeRound, the swipes URL and additive migration 0002_swipe_round. Applied locally. Hosts create one active 2–8 seat round. A signed 48-hour invitation admits guests. A row lock reserves a host seat and makes duplicate identical submissions idempotent. Only submitted players receive the leading destinations after the last vote. Ties are preserved and a match needs at least two likes. Ending a round clears ballots and revokes the link. Expiry denies access but does not purge rows.
+
+122 Django tests passed with no migration drift. Integrated Chromium validated independent votes and revocation. Guest identity is session-based. A forwarded link or extra browser profile can consume a seat. Use private invitations only. Before a public release add automated retention cleanup, abuse controls, and consider individually revocable seats. No remote deployment.
