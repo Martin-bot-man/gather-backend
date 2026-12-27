@@ -61,3 +61,7 @@ Private trips never create a listing by default. Only the owner can post or with
 Added apps/anywhere/swipes.py, test_swipes.py, models.SwipeRound, the swipes URL and additive migration 0002_swipe_round. Applied locally. Hosts create one active 2–8 seat round. A signed 48-hour invitation admits guests. A row lock reserves a host seat and makes duplicate identical submissions idempotent. Only submitted players receive the leading destinations after the last vote. Ties are preserved and a match needs at least two likes. Ending a round clears ballots and revokes the link. Expiry denies access but does not purge rows.
 
 122 Django tests passed with no migration drift. Integrated Chromium validated independent votes and revocation. Guest identity is session-based. A forwarded link or extra browser profile can consume a seat. Use private invitations only. Before a public release add automated retention cleanup, abuse controls, and consider individually revocable seats. No remote deployment.
+
+## Trip Match preferences
+
+An optional star can select one liked destination to break ties among leaders. Ballots without a star retain the original list format. Reveal still requires all players and at least two likes. No schema changes. Travel DNA and bookmarks remain in the browser. Verified 124 Django tests, plus the isolated browser signup, profile and multiplayer journeys.

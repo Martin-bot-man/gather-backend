@@ -34,9 +34,15 @@ def summary(game, player):
     if len(ballots) == game.seats:
         if not done:
             raise NotFound()
-        counts = Counter(city for likes in ballots.values() for city in likes)
+        # Earlier rounds stored plain lists. A star only breaks ties on likes.
+        counts = Counter(city for vote in ballots.values()
+                         for city in (vote["likes"] if isinstance(vote, dict) else vote))
+        stars = Counter(vote["star"] for vote in ballots.values() if isinstance(vote, dict))
         high = max(counts.values(), default=0)
         result["matches"] = [city for city in game.cards if high >= 2 and counts[city] == high]
+        best = max((stars[city] for city in result["matches"]), default=0)
+        result["starTie"] = any(stars[city] < best for city in result["matches"])
+        result["matches"] = [city for city in result["matches"] if stars[city] == best]
         result["likes"] = high if high >= 2 else 0
     return Response(result)
 
@@ -104,10 +110,14 @@ class Swipes(Protected):
                     or not all(type(v) is bool for v in picks.values())):
                 raise serializers.ValidationError("Decide on every card.")
             likes = [city for city in game.cards if picks[city]]
+            star = data.get("star")
+            if star is not None and star not in likes:
+                raise serializers.ValidationError("A star needs a liked destination.")
+            vote = {"likes": likes, "star": star} if star else likes
             if player in game.ballots:
-                if game.ballots[player] != likes:
+                if game.ballots[player] != vote:
                     return Response(status=409)
             else:
-                game.ballots[player] = likes
+                game.ballots[player] = vote
                 game.save(update_fields=["ballots"])
         return summary(game, player)

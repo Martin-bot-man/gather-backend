@@ -62,3 +62,22 @@ class SwipeTests(TestCase):
         SwipeRound.objects.update(expires=timezone.now())
         self.assertEqual(self.call(self.guest, "read", invite=new["invite"]).status_code, 404)
         self.assertEqual(self.call(APIClient(enforce_csrf_checks=True), "read", **self.invite).status_code, 403)
+
+    def test_star_resolves_legacy_ballot_tie(self):
+        self.call(self.guest, "read", **self.invite)
+        self.assertEqual(self.call(self.host, "vote", picks=self.picks,
+                                  star=DECK[4], **self.ref).status_code, 400)
+        first = self.call(self.guest, "vote", picks=self.picks, **self.invite).json()
+        self.assertNotIn("starTie", first)
+        last = self.call(self.host, "vote", picks=self.picks, star=DECK[1], **self.ref).json()
+        self.assertEqual(last["matches"], [DECK[1]])
+        self.assertEqual(last["likes"], 2)
+        self.assertTrue(last["starTie"])
+
+    def test_star_never_beats_more_likes(self):
+        self.call(self.guest, "read", **self.invite)
+        self.call(self.host, "vote", picks=self.picks, star=DECK[1], **self.ref)
+        picks = {city: city == DECK[0] for city in DECK}
+        result = self.call(self.guest, "vote", picks=picks, **self.invite).json()
+        self.assertEqual(result["matches"], [DECK[0]])
+        self.assertFalse(result["starTie"])
