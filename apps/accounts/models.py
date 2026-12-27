@@ -23,6 +23,8 @@ class User(AbstractUser):
         unique=True,
     )
 
+    avatar = models.TextField(blank=True, default="")
+
     bio = models.TextField(
         max_length=500,
         blank=True,

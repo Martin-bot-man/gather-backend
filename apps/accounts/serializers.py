@@ -1,3 +1,4 @@
+from .avatar import clean_avatar
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
@@ -10,6 +11,10 @@ User = get_user_model()
 
 
 class UserSerializer(serializers.ModelSerializer):
+    avatar = serializers.CharField(allow_blank=True, required=False, max_length=400000)
+
+    def validate_avatar(self, value):
+        return clean_avatar(value)
 
     full_name = serializers.CharField(
         read_only=True,
@@ -29,6 +34,7 @@ class UserSerializer(serializers.ModelSerializer):
             "last_name",
             "full_name",
             "bio",
+            "avatar",
             "date_joined",
             "is_email_verified",
             "email_verified_at",
