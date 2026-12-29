@@ -38,6 +38,9 @@ class TripTests(TestCase):
         url = self.root + result.data["id"] + "/"
         self.assertEqual(self.client.patch(url, {"notes":"Private"}).status_code, 200)
         self.assertEqual(self.client.get(url).data["notes"], "Private")
+        self.assertEqual(self.client.patch(url, {"completed": ["stay"]}, format="json").status_code, 200)
+        self.assertEqual(self.client.get(url).data["completed"], ["stay"])
+        self.assertEqual(self.client.patch(url, {"completed": ["bad"]}, format="json").status_code, 400)
         self.client.force_login(self.other)
         self.assertEqual(self.client.get(self.root).data["count"], 0)
         self.assertEqual(self.client.get(url).status_code, 404)

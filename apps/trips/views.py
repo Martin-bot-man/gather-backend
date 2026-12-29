@@ -16,13 +16,17 @@ from .models import CityPost, Trip
 
 class TripData(serializers.ModelSerializer):
     published = serializers.SerializerMethodField()
+    completed = serializers.MultipleChoiceField(choices=("transport", "stay", "activities", "payments"), required=False)
+
+    def validate_completed(self, value):
+        return sorted(value)
 
     def get_published(self, obj):
         return hasattr(obj, "listing")
 
     class Meta:
         model = Trip
-        fields = ("id", "destination", "mode", "start", "end", "notes", "published")
+        fields = ("id", "destination", "mode", "start", "end", "notes", "published", "completed")
         read_only_fields = ("id",)
 
     def validate(self, attrs):
@@ -45,7 +49,10 @@ class PrivateTrips(generics.GenericAPIView):
     serializer_class = TripData
 
     def get_queryset(self):
-        return Trip.objects.filter(owner=self.request.user).select_related("listing")
+        trips = Trip.objects.filter(owner=self.request.user).select_related("listing")
+        if self.request.query_params.get("upcoming") == "1":
+            return trips.filter(end__gte=timezone.localdate())
+        return trips
 
 
 class Collection(PrivateTrips, mixins.ListModelMixin, mixins.CreateModelMixin):

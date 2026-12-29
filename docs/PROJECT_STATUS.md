@@ -65,3 +65,9 @@ Added apps/anywhere/swipes.py, test_swipes.py, models.SwipeRound, the swipes URL
 ## Trip Match preferences
 
 An optional star can select one liked destination to break ties among leaders. Ballots without a star retain the original list format. Reveal still requires all players and at least two likes. No schema changes. Travel DNA and bookmarks remain in the browser. Verified 124 Django tests, plus the isolated browser signup, profile and multiplayer journeys.
+
+## Private trip readiness
+
+Apply trips migration 0003 before running the updated client. Owners can patch completed tasks using transport, stay, activities and payments. GET /api/v1/trips/?upcoming=1 includes ongoing and future trips in departure order. Tasks are private and do not verify reservations or payments. Concurrent edits replace the full checklist.
+
+Django checks, migration drift check and 124 tests passed using isolated PostgreSQL. Browser tests verified persistence and the next trip summary. No existing development database was changed.

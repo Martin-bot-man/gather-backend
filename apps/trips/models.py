@@ -16,6 +16,7 @@ class Trip(models.Model):
     start = models.DateField()
     end = models.DateField()
     notes = models.TextField(max_length=2000, blank=True)
+    completed = models.JSONField(default=list, blank=True)
 
     class Meta:
         ordering = ["start", "id"]
